@@ -69,6 +69,10 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
 .logo img{border-radius:8px;background:#fff}
 .hero-logo{display:block;width:min(260px,80%);height:auto;margin:0 auto 18px;border-radius:16px;background:#fff;padding:8px}
 @media(max-width:520px){section{scroll-margin-top:110px}}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--wa);color:#fff;font-size:2.2rem;cursor:pointer;margin:auto;box-shadow:0 3px 10px #0004}
+.mic.on{background:#a52a2a}
+.mic:disabled{opacity:.6}
+.recorder{display:grid;gap:10px;border:1px dashed #c5d0ca;border-radius:8px;padding:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -136,6 +140,14 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
       </form>
 
       <form id="uploadForm" hidden>
+        <div class="recorder">
+          <strong>Voice message</strong>
+          <button class="mic" type="button" id="recBtn" aria-label="Start recording">🎙</button>
+          <p class="status" id="recStatus" role="status">Tap the microphone to record.</p>
+          <button class="btn light" type="button" id="recClear" hidden>🗑 Cancel</button>
+          <audio id="recPlayer" controls hidden></audio>
+          <a class="btn light" id="recSave" hidden>⬇ Save a copy to this phone</a>
+        </div>
         <label>Title<input id="title" maxlength="150" required></label>
         <label>Speaker or author<input id="speaker" maxlength="100"></label>
         <label>Type
@@ -379,6 +391,19 @@ async function removeItem(item) {
 
 /* ---------- Sign in and upload ---------- */
 function say(text) { $("status").textContent = text; }
+async function refreshSession() {
+  if (!ONLINE || !session || !session.refresh) return;
+  try {
+    const res = await fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: session.refresh })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    session = { token: data.access_token, refresh: data.refresh_token };
+    sessionStorage.setItem("salamSession", JSON.stringify(session));
+  } catch (e) {}
+}
 function setSession(value) {
   session = value;
   try { value ? sessionStorage.setItem("salamSession", JSON.stringify(value)) : sessionStorage.removeItem("salamSession"); } catch (e) {}
@@ -400,7 +425,7 @@ $("loginForm").onsubmit = async e => {
     });
     const data = await res.json();
     $("password").value = "";
-    setSession({ token: data.access_token });
+    setSession({ token: data.access_token, refresh: data.refresh_token });
     say("Signed in.");
   } catch (err) { say(err.message); }
 };
@@ -408,8 +433,10 @@ $("logoutBtn").onclick = () => { setSession(null); say("Signed out."); };
 
 $("uploadForm").onsubmit = async e => {
   e.preventDefault();
-  const file = $("file").files[0], link = $("link").value.trim();
-  if (!file && !link) return say("Choose a file or paste a link.");
+  if (recorder) return say("Send or cancel the recording first.");
+  if ($("uploadBtn").disabled) return;
+  const file = $("file").files[0] || recording, link = $("link").value.trim();
+  if (!file && !link) return say("Record audio, choose a file or paste a link.");
   if (file && link) return say("Use either a file or a link, not both.");
   if (link && !/^https?:\/\//i.test(link)) return say("The link must start with http:// or https://");
   if (file && file.size > CONFIG.MAX_MB * 1048576) return say("This file is over " + CONFIG.MAX_MB + " MB. Compress it or paste a link instead.");
@@ -420,7 +447,10 @@ $("uploadForm").onsubmit = async e => {
   };
   if (!record.title) return say("Please enter a title.");
   $("uploadBtn").disabled = true; $("progress").hidden = !file; $("progress").value = 0; say("Uploading…");
+  const voice = file === recording;
+  if (voice) { $("recBtn").disabled = true; $("recClear").hidden = true; $("recStatus").textContent = "Sending… please wait."; }
   try {
+    await refreshSession();
     if (ONLINE) {
       if (file) {
         const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80);
@@ -439,14 +469,106 @@ $("uploadForm").onsubmit = async e => {
     }
     $("uploadForm").reset();
     say("Uploaded successfully. Alhamdulillah.");
+    if (voice) $("recStatus").textContent = "✅ Sent. It is now in the Library.";
     await loadItems();
-  } catch (err) { say(err.message || "Upload failed."); }
-  finally { $("uploadBtn").disabled = false; $("progress").hidden = true; }
+  } catch (err) {
+    say(err.message || "Upload failed.");
+    if (voice) { $("recStatus").textContent = "Not sent: " + (err.message || "upload failed") + " Tap ➤ to try again."; $("recClear").hidden = false; }
+  }
+  finally { $("recBtn").disabled = false; $("uploadBtn").disabled = false; $("progress").hidden = true; }
 };
+
+/* ---------- Audio recorder ---------- */
+let recorder = null, recording = null, recUrl = null, recTimer = null, recStarting = false, sendNow = false, cancelled = false;
+function micState(icon, label, text) {
+  $("recBtn").textContent = icon; $("recBtn").setAttribute("aria-label", label);
+  $("recBtn").classList.toggle("on", Boolean(recorder));
+  if (text !== undefined) $("recStatus").textContent = text;
+}
+function clearRecording() {
+  recording = null;
+  if (recUrl) URL.revokeObjectURL(recUrl);
+  recUrl = null;
+  $("recPlayer").pause(); $("recPlayer").removeAttribute("src");
+  $("recPlayer").hidden = $("recSave").hidden = $("recClear").hidden = true;
+  micState("🎙", "Start recording", "Tap the microphone to record.");
+}
+async function startRecording() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $("recStatus").textContent = "Recording is not supported in this browser. Please use Chrome."; return; }
+  recStarting = true;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) {
+    $("recStatus").textContent = e.name === "NotAllowedError" ? "Microphone blocked. Allow the microphone for this site, then try again." : "Could not use the microphone.";
+    recStarting = false; return;
+  }
+  clearRecording(); $("file").value = ""; $("link").value = ""; say("");
+  sendNow = cancelled = false;
+  const format = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(f => MediaRecorder.isTypeSupported(f));
+  const options = { audioBitsPerSecond: 64000 };
+  if (format) options.mimeType = format;
+  const chunks = [];
+  let bytes = 0, lock = null;
+  recorder = new MediaRecorder(stream, options);
+  recorder.ondataavailable = e => {
+    chunks.push(e.data); bytes += e.data.size;
+    if (bytes > (CONFIG.MAX_MB - 1) * 1048576 && recorder && recorder.state === "recording") recorder.stop();
+  };
+  recorder.onstop = () => {
+    clearInterval(recTimer);
+    stream.getTracks().forEach(track => track.stop());
+    if (lock) lock.release().catch(() => {});
+    const type = (recorder.mimeType || format || "audio/webm").split(";")[0];
+    recorder = null;
+    $("uploadBtn").disabled = false;
+    if (cancelled) { clearRecording(); return; }
+    if (!bytes) { micState("🎙", "Start recording", "Nothing was recorded. Please try again."); return; }
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    recording = new File(chunks, "salam-recording-" + stamp + (type.includes("mp4") ? ".m4a" : ".webm"), { type });
+    recUrl = URL.createObjectURL(recording);
+    $("recPlayer").src = $("recSave").href = recUrl;
+    $("recSave").download = recording.name;
+    $("recPlayer").hidden = $("recSave").hidden = $("recClear").hidden = false;
+    $("type").value = "audio";
+    $("recClear").textContent = "🗑 Discard";
+    micState("➤", "Send recording", "Recording ready. Tap ➤ to send.");
+    if (sendNow) sendRecording();
+  };
+  recorder.start(1000);
+  recStarting = false;
+  $("uploadBtn").disabled = true;
+  $("recClear").hidden = false; $("recClear").textContent = "🗑 Cancel";
+  micState("➤", "Stop and send");
+  const began = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - began) / 1000);
+    $("recStatus").textContent = "● Recording " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " · tap ➤ to send";
+  };
+  tick(); recTimer = setInterval(tick, 1000);
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { if (recorder) lock = l; else l.release(); }).catch(() => {});
+}
+function sendRecording() {
+  if (!$("title").value.trim()) $("title").value = "Voice message, " + new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  $("link").value = "";
+  $("uploadForm").requestSubmit();
+}
+$("recBtn").onclick = () => {
+  if (recorder) { if (recorder.state === "recording") { sendNow = true; recorder.stop(); } }
+  else if (recording) sendRecording();
+  else if (!recStarting) startRecording();
+};
+$("recClear").onclick = () => {
+  if (!confirm("Delete this recording?")) return;
+  if (recorder) { cancelled = true; if (recorder.state === "recording") recorder.stop(); }
+  else clearRecording();
+};
+$("uploadForm").addEventListener("reset", clearRecording);
+window.addEventListener("beforeunload", e => { if (recorder || recording) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- Page controls ---------- */
 $("file").onchange = () => {
   const f = $("file").files[0];
+  if (f && !recorder) clearRecording();
   if (f) $("type").value = f.type.startsWith("audio") ? "audio" : f.type.startsWith("video") ? "video" : "document";
 };
 $("search").oninput = render;
