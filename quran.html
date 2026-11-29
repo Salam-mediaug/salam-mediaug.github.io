@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#073b2d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,sans-serif;background:#f7f5ee;color:#1d2b26;line-height:1.6;padding-bottom:90px}
@@ -20,9 +20,14 @@ select,input,button{font:inherit;width:100%;padding:10px;border:1px solid #c5d0c
 button{background:#0b5d46;color:#fff;border:0;font-weight:600;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 #status{text-align:center;font-weight:600;margin:10px 0}
-#page{background:#fffdf6;border:2px solid #d6a93b;border-radius:12px;padding:18px 14px;font-family:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;font-size:var(--size,28px);line-height:2.5;text-align:justify;text-align-last:center}
-#page h2{font-size:1em;text-align:center;background:#0b5d46;color:#fff;border-radius:8px;margin:8px 0}
+#page{background:#fdf8e7;color:#14130f;border:6px double #b98e22;outline:2px solid #0b5d46;outline-offset:3px;border-radius:10px;margin:6px 4px;padding:16px 12px;font-family:var(--face,"Amiri Quran"),"Noto Naskh Arabic",serif;font-size:var(--size,28px);line-height:2.5;text-align:center;word-spacing:.12em}
+#page h2{font-family:inherit;font-size:1em;color:#fff;background:#0b5d46;border:3px double #d6a93b;border-radius:30px;margin:10px 0;line-height:2}
 .num{color:#8a6510;font-size:.75em;white-space:nowrap}
+.verse{border-bottom:1px solid #e6dab4;padding:10px 0}
+.verse .ar{text-align:right}
+.tr{font-family:system-ui,sans-serif;font-size:max(16px,.6em);line-height:1.7;word-spacing:normal;text-align:start;color:#25352e}
+.tr details{font-size:.85em;color:#55655e}
+#tStatus{text-align:center;font-weight:600;font-size:.9rem}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #c5d0ca;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:10px 14px}
 .bar span{font-weight:700;font-size:.9rem;text-align:center}
 .credit{font-size:.8rem;color:#5d6d66;text-align:center;margin-top:14px}
@@ -60,9 +65,13 @@ h2{font-size:1.15rem;color:#0b5d46;margin-bottom:10px;text-align:center}
       <label>Surah<select id="surah"></select></label>
       <label>Juz<select id="juz"></select></label>
       <label>Go to page<input id="goto" type="number" min="1" max="604" inputmode="numeric"></label>
+      <label>Translation<select id="lang"><option value="">Arabic only</option></select></label>
+      <label>Arabic style<select id="face"><option value="Amiri Quran">Style 1</option><option value="Scheherazade New">Style 2</option></select></label>
       <label>Text size<input id="size" type="range" min="22" max="46" value="28"></label>
     </div>
+    <p id="tStatus" role="status"></p>
     <div id="page" lang="ar" dir="rtl"></div>
+    <p class="credit" id="tCredit" hidden></p>
     <p class="credit">Arabic text (Uthmani) from <a href="https://alquran.cloud">AlQuran Cloud</a>; text source credits are listed there.</p>
   </div>
 </main>
@@ -139,12 +148,18 @@ function show(n, chosenSurah) {
   current = Math.min(Math.max(Math.round(n) || 1, 1), last);
   const box = $("page");
   box.replaceChildren();
+  const translating = Boolean($("lang").value);
   pages[current].forEach(({ surah, ayah }) => {
     if (ayah.numberInSurah === 1) { const h = document.createElement("h2"); h.textContent = surah.name; box.append(h); }
     const num = document.createElement("span");
     num.className = "num";
     num.textContent = " ﴿" + ayah.numberInSurah.toLocaleString("ar-EG") + "﴾ ";
-    box.append(ayah.text.replace(/^﻿/, ""), num);
+    const text = ayah.text.replace(/^\uFEFF/, "");
+    if (!translating) return box.append(text, num);
+    const verse = document.createElement("div"), arabic = document.createElement("div"), meaning = document.createElement("div");
+    verse.className = "verse"; arabic.className = "ar"; meaning.className = "tr";
+    meaning.id = "t-" + surah.number + "-" + ayah.numberInSurah;
+    arabic.append(text, num); verse.append(arabic, meaning); box.append(verse);
   });
   const first = pages[current][0];
   $("surah").value = chosenSurah || first.surah.number;
@@ -153,7 +168,77 @@ function show(n, chosenSurah) {
   $("where").textContent = "Page " + current + " of " + last;
   $("prev").disabled = current === 1; $("next").disabled = current === last;
   save("salamQuranPage", current);
+  translate();
 }
+/* ---------- Translations (QuranEnc.com), shown exactly as published ---------- */
+const ENC = "https://quranenc.com/api/v1/";
+let translations = [];
+/* Newest copy when online; the saved copy when offline */
+async function fetchSaved(url) {
+  let cache = null;
+  try { cache = await caches.open("salam-translations"); } catch (e) {}
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error();
+    if (cache) await cache.put(url, res.clone()).catch(() => {});
+    return await res.json();
+  } catch (e) {
+    const hit = cache && await cache.match(url);
+    if (hit) return hit.json();
+    throw e;
+  }
+}
+async function translate() {
+  const key = $("lang").value, page = current, info = translations.find(x => x.key === key);
+  $("tCredit").hidden = !key; $("tStatus").textContent = "";
+  if (!key) return;
+  $("tCredit").textContent = "Translation of the meanings: " + (info ? info.title + (info.version ? ", version " + info.version : "") : key) + ". Source: QuranEnc.com";
+  $("tStatus").textContent = "Loading translation…";
+  try {
+    const numbers = [...new Set(pages[page].map(x => x.surah.number))];
+    for (const n of numbers) {
+      const data = await fetchSaved(ENC + "translation/sura/" + encodeURIComponent(key) + "/" + n);
+      if (page !== current || key !== $("lang").value) return;
+      data.result.forEach(v => {
+        const node = $("t-" + Number(v.sura) + "-" + Number(v.aya));
+        if (!node) return;
+        node.dir = info && info.direction === "rtl" ? "rtl" : "ltr";
+        node.lang = info ? info.language_iso_code : "";
+        node.textContent = v.translation;
+        if (v.footnotes) {
+          const more = document.createElement("details"), title = document.createElement("summary");
+          title.textContent = "Footnotes"; more.append(title, v.footnotes); node.append(more);
+        }
+      });
+    }
+    $("tStatus").textContent = "";
+  } catch (e) {
+    if (page === current) $("tStatus").textContent = "Translation not available. Connect to the internet and try again.";
+  }
+}
+async function loadLanguages() {
+  const wanted = read("salamQuranLang") || "";
+  const first = [{ key: "luganda_foundation", title: "Luganda", language_iso_code: "lg" }, { key: "english_saheeh", title: "English (Saheeh International)", language_iso_code: "en" }];
+  try {
+    const data = await fetchSaved(ENC + "translations/list/?localization=en");
+    translations = Array.isArray(data) ? data : data.translations;
+  } catch (e) { translations = []; }
+  const find = f => translations.find(x => x.key === f.key) || f;
+  const top = first.map(find);
+  const others = translations.filter(x => !first.some(f => f.key === x.key));
+  translations = top.concat(others);
+  const language = code => { try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code); } catch (e) { return code; } };
+  const group = (label, items, name) => { const g = document.createElement("optgroup"); g.label = label; g.append(...items.map(x => new Option(name(x), x.key))); return g; };
+  $("lang").replaceChildren(new Option("Arabic only", ""), group("Luganda and English", top, (x) => x.key === first[0].key ? "Luganda" : "English"));
+  if (others.length) $("lang").append(group("More languages", others.sort((a, b) => language(a.language_iso_code).localeCompare(language(b.language_iso_code))), x => language(x.language_iso_code) + " – " + x.title));
+  $("lang").value = wanted;
+  if ($("lang").selectedIndex < 0) $("lang").value = "";
+  if (pages.length && $("lang").value) show(current);
+}
+$("lang").onchange = () => { save("salamQuranLang", $("lang").value); show(current); };
+$("face").onchange = () => { $("page").style.setProperty("--face", '"' + $("face").value + '"'); save("salamQuranFace", $("face").value); };
+if (read("salamQuranFace")) { $("face").value = read("salamQuranFace"); $("face").onchange(); }
+
 const turn = n => { show(n); scrollTo(0, $("page").offsetTop - 12); };
 $("next").onclick = () => turn(current + 1);
 $("prev").onclick = () => turn(current - 1);
@@ -163,6 +248,7 @@ $("goto").onchange = e => show(Number(e.target.value));
 $("size").oninput = e => { $("page").style.setProperty("--size", e.target.value + "px"); save("salamQuranSize", e.target.value); };
 if (read("salamQuranSize")) { $("size").value = read("salamQuranSize"); $("size").oninput({ target: $("size") }); }
 $("load").onclick = download;
+loadLanguages().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 db("readonly", s => s.get("quran")).catch(() => null).then(surahs => {
   if (complete(surahs)) return start(surahs, "");
