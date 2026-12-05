@@ -79,6 +79,11 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
 .stars legend{font-weight:600;margin:auto}
 .star{background:none;border:0;font-size:2.4rem;line-height:1.2;color:#b9c2bd;cursor:pointer;padding:0 6px}
 .star.on{color:var(--gold)}
+.badge{background:#c62828;color:#fff;border-radius:20px;padding:0 7px;margin-left:4px;font-size:.75rem}
+.agree{display:flex;gap:10px;align-items:flex-start}
+.agree input{width:22px;height:22px;flex:none}
+#requestList{display:grid;gap:14px}
+#requestList .card{border:1px solid #c5d0ca}
 </style>
 </head>
 <body>
@@ -88,8 +93,10 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
     <a href="#home" class="logo"><img src="data:image/jpeg;base64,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" alt="" width="44" height="44"><b>SALAM <span>MEDIA</span></b></a>
     <nav>
       <a href="quran.html">Quran</a>
+      <a href="qaida.html">Learn to Read</a>
       <a href="#library">Library</a>
-      <a href="#upload">Upload</a>
+      <a href="#upload">Upload<b id="badge" class="badge" hidden></b></a>
+      <a href="#submit">Send File</a>
       <a href="#ruqyah">Ruqyah</a>
       <a href="#about">About</a>
       <a href="#feedback">Rate</a>
@@ -106,9 +113,11 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
     <p>Islamic audio, video and reading material for Muslims to download, benefit from and learn their true religion.</p>
     <div class="row">
       <a class="btn light" href="quran.html">📖 Read Quran</a>
+      <a class="btn light" href="qaida.html">🔤 Learn to Read Quran</a>
       <a class="btn light" href="quran.html#listen">🎧 Listen to Quran</a>
       <a class="btn gold" href="#library">⬇ Download Material</a>
       <a class="btn light" href="#upload">⬆ Upload Material</a>
+      <a class="btn light" href="#submit">📨 Send Us Your File</a>
       <a class="btn wa" href="#contact">Contact Us</a>
       <button class="btn gold" type="button" id="installBtn">📲 Download App</button>
     </div>
@@ -145,6 +154,12 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
   <div class="wrap">
     <h2>Upload Material</h2>
     <p class="sub">For Salam Media administrators.</p>
+    <div class="panel" id="requests" style="margin-bottom:20px" hidden>
+      <h3>📥 Requests waiting for you: <span id="requestCount">0</span></h3>
+      <button class="btn light" type="button" id="requestRefresh">↻ Check again</button>
+      <p class="status" id="requestStatus" role="status"></p>
+      <div id="requestList"></div>
+    </div>
     <div class="panel">
       <div class="notice" id="demoNotice" hidden><strong>Preview mode.</strong> Files you upload now are saved only in this browser. Visitors cannot see them. Connect online storage (see the setup guide) before publishing.</div>
 
@@ -180,6 +195,28 @@ footer{background:var(--dark);color:#cfdcd5;text-align:center;padding:30px 18px 
         <button class="btn light" type="button" id="logoutBtn" hidden>Sign out</button>
       </form>
       <p class="status" id="status" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section id="submit">
+  <div class="wrap">
+    <h2>Send Us Your Material</h2>
+    <p class="sub">Have a khutbah, lecture or document to share? Send it for review. It appears on the website only if Salam Media approves it.</p>
+    <div class="panel">
+      <form id="sendForm">
+        <label>Your name<input id="sName" maxlength="60" required></label>
+        <label>Your phone number (optional, seen only by Salam Media)<input id="sPhone" type="tel" maxlength="30"></label>
+        <label>Title<input id="sTitle" maxlength="150" required></label>
+        <label>Speaker or author<input id="sSpeaker" maxlength="100"></label>
+        <label>Short description<textarea id="sDescription" rows="2" maxlength="500"></textarea></label>
+        <label>Choose a file: audio, video or PDF (up to 30 MB)<input id="sFile" type="file" accept="audio/*,video/*,.pdf"></label>
+        <label>Or paste a link to a larger file<input id="sLink" type="url" maxlength="500" placeholder="https://…"></label>
+        <label class="agree"><input id="sAgree" type="checkbox" required> I have permission to share this, and Salam Media may publish it.</label>
+        <button class="btn gold" type="submit" id="sSend">📨 Send for Review</button>
+      </form>
+      <p class="status" id="sStatus" role="status"></p>
+      <a class="btn wa" id="sNotify" target="_blank" rel="noopener" hidden>Tell Salam Media on WhatsApp</a>
     </div>
   </div>
 </section>
@@ -387,6 +424,9 @@ function render() {
     card.append(el("span", "tag", item.type.toUpperCase()), el("h3", "", item.title));
     const size = item.size ? (item.size / 1048576).toFixed(1) + " MB" : "";
     card.append(el("div", "meta", [item.speaker, size, new Date(item.created_at).toLocaleDateString("en-GB")].filter(Boolean).join(" · ")));
+    const counter = el("div", "meta", "");
+    const showTotal = () => { const n = itemTotals[item.id]; counter.textContent = ONLINE && n !== undefined ? "⬇ Downloaded " + Number(n).toLocaleString("en-GB") + (n === 1 ? " time" : " times") : ""; };
+    showTotal(); card.append(counter);
     if (item.description) card.append(el("p", "", item.description));
     if (!item.external_url && (item.type === "audio" || item.type === "video")) {
       const player = el(item.type);
@@ -398,7 +438,10 @@ function render() {
     dl.href = urls.download;
     if (item.external_url) { dl.target = "_blank"; dl.rel = "noopener"; }
     else dl.download = item.file_name;
-    dl.addEventListener("click", () => countUp("downloads"));
+    dl.addEventListener("click", () => {
+      countUp("downloads");
+      if (ONLINE) countItem(item.id).then(showTotal);
+    });
     const share = el("a", "btn wa", "Share");
     share.target = "_blank"; share.rel = "noopener";
     const shareLink = ONLINE || item.external_url ? urls.view : location.href;
@@ -446,6 +489,7 @@ function setSession(value) {
   showPanels();
   render();
   loadSocial();
+  loadRequests();
 }
 function showPanels() {
   $("demoNotice").hidden = ONLINE;
@@ -604,6 +648,24 @@ window.addEventListener("beforeunload", e => { if (recorder || recording) { e.pr
 
 /* ---------- Counts, ratings and feedback ---------- */
 let rating = 0;
+const itemTotals = {};
+/* each browser counts one download per item per day, so repeated taps do not inflate the number */
+async function countItem(id) {
+  let seen = {};
+  const today = new Date().toISOString().slice(0, 10);
+  try { seen = JSON.parse(localStorage.getItem("salamItems") || "{}"); } catch (e) {}
+  if (seen[id] !== today) {
+    try { await rpc("salam_item_download", { item: id }); itemTotals[id] = (itemTotals[id] || 0) + 1; seen[id] = today; localStorage.setItem("salamItems", JSON.stringify(seen)); } catch (e) {}
+  }
+}
+async function loadItemTotals() {
+  if (!ONLINE) return;
+  try {
+    const rows = await (await request("/rest/v1/item_counts?select=item_id,total", { headers: headers(false) })).json();
+    rows.forEach(r => { itemTotals[r.item_id] = Number(r.total); });
+    render();
+  } catch (e) {}
+}
 function rpc(name, body) {
   return request("/rest/v1/rpc/" + name, { method: "POST", keepalive: true, headers: headers(false, { "Content-Type": "application/json" }), body: JSON.stringify(body || {}) });
 }
@@ -618,6 +680,7 @@ async function loadCounts() {
 }
 async function loadSocial() {
   if (!ONLINE) { $("feedback").hidden = true; return; }
+  loadItemTotals();
   try {
     await loadCounts();
     const sum = await (await rpc("salam_rating")).json();
@@ -689,6 +752,137 @@ $("feedbackForm").onsubmit = async e => {
   if (seen !== today) countUp("visits").then(() => { try { localStorage.setItem("salamVisit", today); } catch (e) {} });
 })();
 
+/* ---------- Files sent by the public, for review ---------- */
+const TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", amr: "audio/amr", webm: "video/webm", mp4: "video/mp4", mov: "video/quicktime", "3gp": "video/3gpp", pdf: "application/pdf" };
+const newId = () => "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const jsonHeaders = auth => headers(auth, { "Content-Type": "application/json" });
+$("sendForm").onsubmit = async e => {
+  e.preventDefault();
+  const out = $("sStatus"), file = $("sFile").files[0], link = $("sLink").value.trim();
+  $("sNotify").hidden = true;
+  if (!ONLINE) { out.textContent = "Sending is not available in preview mode."; return; }
+  if (Boolean(file) === Boolean(link)) { out.textContent = "Choose one file or paste one link."; return; }
+  if (link && !/^https:\/\//i.test(link)) { out.textContent = "The link must start with https://"; return; }
+  const row = { sender_name: $("sName").value.trim(), phone: $("sPhone").value.trim() || null, title: $("sTitle").value.trim(), speaker: $("sSpeaker").value.trim() || null, description: $("sDescription").value.trim() || null, type: "document", external_url: link || null, file_path: null, file_name: null, size: null };
+  if (!row.sender_name || !row.title) { out.textContent = "Please enter your name and a title."; return; }
+  let mime = "";
+  if (file) {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!TYPES[ext]) { out.textContent = "Please send an audio, video or PDF file."; return; }
+    if (file.size > 30 * 1048576) { out.textContent = "This file is over 30 MB. Compress it or paste a link."; return; }
+    mime = /^(audio|video)\//.test(file.type) || file.type === "application/pdf" ? file.type : TYPES[ext];
+    Object.assign(row, { file_path: newId() + "." + ext, file_name: file.name.slice(-200), size: file.size });
+  }
+  row.type = /^audio/.test(mime) ? "audio" : /^video/.test(mime) ? "video" : file ? "document" : /\.(mp3|m4a|ogg|wav)(\?|$)/i.test(link) ? "audio" : /\.(mp4|webm|mov)(\?|$)|youtu/i.test(link) ? "video" : "document";
+  $("sSend").disabled = true; out.textContent = "Sending… please keep this page open.";
+  try {
+    if (file) await request("/storage/v1/object/submissions/" + row.file_path, { method: "POST", headers: headers(false, { "Content-Type": mime }), body: file });
+    await request("/rest/v1/submissions", { method: "POST", headers: headers(false, { "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(row) });
+    $("sendForm").reset();
+    out.textContent = "✅ Sent for review. Jazakallahu khayran.";
+    $("sNotify").href = "https://wa.me/256778691446?text=" + encodeURIComponent("Assalamu alaikum. I have sent a file for review on Salam Media. Title: " + row.title + ". From: " + row.sender_name);
+    $("sNotify").hidden = false;
+  } catch (err) {
+    out.textContent = "Could not send. The review box may be full, or your internet may be weak. Please try again later or contact us on WhatsApp.";
+  } finally { $("sSend").disabled = false; }
+};
+let requestSignature = null;
+function showCount(n) {
+  $("requestCount").textContent = n;
+  $("badge").textContent = n; $("badge").hidden = !n;
+  document.title = (n ? "(" + n + ") " : "") + baseTitle;
+}
+const baseTitle = document.title;
+async function loadRequests(quiet) {
+  if (!ONLINE || !session) { $("requests").hidden = true; $("requestList").replaceChildren(); requestSignature = null; showCount(0); return; }
+  $("requests").hidden = false;
+  try {
+    await refreshSession();
+    const rows = await (await request("/rest/v1/submissions?select=*&order=created_at.asc", { headers: headers(true) })).json();
+    showCount(rows.length);
+    const signature = rows.map(r => r.id).join();
+    if (quiet && signature === requestSignature) return;
+    requestSignature = signature;
+    /* keep cards already on screen, so typing and playback are not interrupted */
+    const list = $("requestList"), old = new Map([...list.children].map(c => [c.dataset.id, c]));
+    old.forEach((card, id) => { if (!rows.some(r => r.id === id)) card.remove(); });
+    rows.forEach(r => { if (!old.has(r.id)) list.append(requestCard(r)); });
+    if (!quiet) $("requestStatus").textContent = rows.length ? "" : "No requests at the moment.";
+    removeLeftovers(rows).catch(() => {});
+  } catch (e) { $("requestStatus").textContent = "Could not check requests. " + e.message; }
+}
+/* Files whose sending never finished would otherwise fill the review box */
+async function removeLeftovers(rows) {
+  const files = await (await request("/storage/v1/object/list/submissions", { method: "POST", headers: jsonHeaders(true), body: JSON.stringify({ prefix: "", limit: 100 }) })).json();
+  const wanted = new Set(rows.map(r => r.file_path));
+  for (const f of files) {
+    if (f.name && !wanted.has(f.name) && Date.now() - new Date(f.created_at).getTime() > 86400000)
+      await request("/storage/v1/object/submissions/" + f.name, { method: "DELETE", headers: headers(true) });
+  }
+}
+function requestCard(r) {
+  const card = el("article", "card");
+  card.dataset.id = r.id;
+  const field = (label, value, max) => { const wrap = el("label", "", label), input = el("input"); input.value = value || ""; input.maxLength = max; wrap.append(input); card.append(wrap); return input; };
+  card.append(el("span", "tag", r.type.toUpperCase()), el("div", "meta", "From " + r.sender_name + (r.phone ? " · " + r.phone : "") + " · " + new Date(r.created_at).toLocaleString("en-GB") + (r.size ? " · " + (r.size / 1048576).toFixed(1) + " MB" : "")));
+  const title = field("Title", r.title, 150), speaker = field("Speaker or author", r.speaker, 100);
+  if (r.description) card.append(el("p", "", r.description));
+  const preview = el("div");
+  const actions = el("div", "actions");
+  const open = el("button", "btn light", "▶ Check file");
+  open.type = "button";
+  open.onclick = async () => {
+    if (r.external_url) {
+      if (!/^https:\/\//i.test(r.external_url)) return;
+      const a = el("a", "", r.external_url); a.href = r.external_url; a.target = "_blank"; a.rel = "noopener noreferrer"; preview.replaceChildren(a); return;
+    }
+    try {
+      const data = await (await request("/storage/v1/object/sign/submissions/" + r.file_path, { method: "POST", headers: jsonHeaders(true), body: JSON.stringify({ expiresIn: 3600 }) })).json();
+      const url = BASE + "/storage/v1" + (data.signedURL || data.signedUrl);
+      if (r.type === "document") { const a = el("a", "btn", "Open document"); a.href = url; a.target = "_blank"; a.rel = "noopener"; preview.replaceChildren(a); }
+      else { const player = el(r.type); player.controls = true; player.src = url; preview.replaceChildren(player); }
+    } catch (e) { $("requestStatus").textContent = "Could not open the file. " + e.message; }
+  };
+  const approve = el("button", "btn", "✅ Approve"), reject = el("button", "btn danger", "✖ Reject");
+  approve.type = reject.type = "button";
+  approve.onclick = () => decide(r, true, title.value.trim(), speaker.value.trim(), [approve, reject]);
+  reject.onclick = () => decide(r, false, "", "", [approve, reject]);
+  actions.append(open, approve, reject);
+  card.append(preview, actions);
+  return card;
+}
+async function decide(r, accept, title, speaker, buttons) {
+  if (accept && !title) { $("requestStatus").textContent = "Enter a title first."; return; }
+  if (!confirm(accept ? "Have you checked the whole file? Publish it for everyone?" : "Reject and permanently delete this request?")) return;
+  buttons.forEach(b => b.disabled = true);
+  const move = (from, to) => request("/storage/v1/object/move", { method: "POST", headers: jsonHeaders(true), body: JSON.stringify({ bucketId: from, sourceKey: r.file_path, destinationBucket: to, destinationKey: r.file_path }) });
+  try {
+    await refreshSession();
+    if (accept) {
+      if (r.file_path) await move("submissions", "materials");
+      try {
+        await request("/rest/v1/materials", { method: "POST", headers: headers(true, { "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify({ title, speaker, type: r.type, description: r.description, file_name: r.file_name, file_path: r.file_path, external_url: r.external_url, size: r.size }) });
+      } catch (err) {
+        if (r.file_path) await move("materials", "submissions").catch(() => {});
+        throw err;
+      }
+    } else if (r.file_path) {
+      await request("/storage/v1/object/submissions/" + r.file_path, { method: "DELETE", headers: headers(true) }).catch(() => {});
+    }
+    await request("/rest/v1/submissions?id=eq." + encodeURIComponent(r.id), { method: "DELETE", headers: headers(true) });
+    $("requestStatus").textContent = accept ? "✅ Published in the Library." : "Rejected and deleted.";
+    requestSignature = null;
+    await loadRequests(true);
+    if (accept) await loadItems();
+  } catch (e) {
+    $("requestStatus").textContent = "Not completed: " + e.message;
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+$("requestRefresh").onclick = () => loadRequests();
+setInterval(() => { if (session && !document.hidden) loadRequests(true); }, 60000);
+document.addEventListener("visibilitychange", () => { if (session && !document.hidden) loadRequests(true); });
+
 /* ---------- Page controls ---------- */
 $("file").onchange = () => {
   const f = $("file").files[0];
@@ -711,6 +905,7 @@ $("maxSize").textContent = CONFIG.MAX_MB;
 $("year").textContent = new Date().getFullYear();
 showPanels();
 loadItems();
+loadRequests();
 </script>
 <script>
 (function () {

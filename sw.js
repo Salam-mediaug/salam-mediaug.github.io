@@ -1,6 +1,6 @@
 // Salam Media app: always loads the newest page; keeps a copy for when there is no internet.
-const CACHE = "salam-v2";
-const FILES = ["./", "quran.html", "manifest.json", "icon-192.png"];
+const CACHE = "salam-v3";
+const FILES = ["./", "quran.html", "qaida.html", "manifest.json", "icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {}))))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
